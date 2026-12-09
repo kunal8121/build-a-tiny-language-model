@@ -52,3 +52,61 @@ for row in X:
         target = row[i+1] if i + 1 < len(row) else None
 
         print("Input:", input_context.tolist(), "Target:", target)
+
+
+
+import torch.nn as nn
+
+vocab_size = len(chars)
+embedding_dim = 4
+
+embedding = nn.Embedding(vocab_size, embedding_dim)
+
+embeddings = embedding(X)
+
+print("Embedding table:")
+print(embedding.weight)
+
+print("Input shape:", X.shape)
+print("Embedding shape:", embeddings.shape)
+
+
+linear = nn.Linear(embedding_dim, vocab_size)
+
+logits = linear(embeddings)
+
+print("Embeddings shape:", embeddings.shape)
+print("Logits shape:", logits.shape)
+print("Logits:", logits)
+
+
+probabilities = torch.softmax(logits, dim=-1)
+
+predictions = torch.argmax(probabilities, dim=-1)
+
+print("Probabilities:", probabilities)
+print("Predictions:", predictions)
+
+loss_fn = nn.CrossEntropyLoss()
+
+loss = loss_fn(logits.transpose(1,2), Y)
+
+print("Loss:", loss.item())
+
+
+
+#Create optimizer
+
+optimizer =  torch.optim.Adam(
+    list(embedding.parameters()) + list(linear.parameters()),
+    lr = 0.1)
+
+optimizer.zero_grad()
+
+loss.backward()
+
+print("Embedding gradients:")
+print(embedding.weight.grad)
+
+print("Linear Gradient:")
+print(linear.weight.grad)
