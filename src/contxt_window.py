@@ -196,3 +196,63 @@ print(Y)
 
 print("Predictions:")
 print(predictions)
+
+
+
+
+# Disable gradient calculations because we are only inspecting predictions.
+with torch.no_grad():
+
+    # Convert all input token IDs into embedding vectors.
+    # Shape: [2, 3] -> [2, 3, 4]
+    embeddings = embedding(X)
+
+    # Generate vocabulary scores for every input position.
+    # Shape: [2, 3, 4]
+    logits = linear(embeddings)
+
+    # Print the logits for the first sequence's last character (l).
+    # X[0, 2] represents the character 'l' in "hel".
+    print("Logits for l in 'hel':")
+    print(logits[0, 2])
+
+    # Print the logits for the second sequence's middle character (l).
+    # X[1, 1] represents the character 'l' in "ell".
+    print("Logits for l in 'ell':")
+    print(logits[1, 1])
+
+    # Check whether both characters produce exactly the same logits.
+    # torch.equal() returns True if both tensors have identical values.
+    print("Are logits identical?", torch.equal(logits[0, 2], logits[1, 1]))
+
+
+
+
+# Create Positional Embeddings
+
+# Define the maximum number of token positions in our input sequence.
+# Our context window contains 3 characters.
+block_size = 3
+
+# Create a positional embedding layer.
+# It contains 3 rows (one for each position).
+# Each position is represented by a vector of 4 numbers.
+position_embedding = nn.Embedding(block_size, embedding_dim)
+
+# Create position IDs: 0, 1, and 2.
+# These IDs represent the positions of characters in a sequence.
+positions = torch.arange(block_size)
+
+# Convert position IDs into their corresponding embedding vectors.
+# Shape: [3] -> [3, 4]
+pos_embeddings = position_embedding(positions)
+
+# Print the position IDs.
+print("Position IDs:")
+print(positions)
+
+# Print the positional embedding vectors.
+print("Positional Embeddings:")
+print(pos_embeddings)
+
+
