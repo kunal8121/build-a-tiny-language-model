@@ -256,3 +256,52 @@ print("Positional Embeddings:")
 print(pos_embeddings)
 
 
+
+
+#Add the embeddings (Token Embedding + positional Embeddings )
+
+# Convert input token IDs into their character embedding vectors.
+# Token embeddings represent WHAT each character is.
+# However, they do not tell the model WHERE a character appears in the sequence.
+# For example, the character 'l' gets the same token embedding
+# whether it appears at position 0, 1, or 2.
+token_embeddings = embedding(X)
+
+
+# Get positional embeddings for all positions in the context window.
+# Positional embeddings represent WHERE each character appears in the sequence.
+# Each position (0, 1, 2) gets its own learnable vector.
+# We need them because the model must understand the order of characters.
+pos_embeddings = position_embedding(positions)
+
+
+# Combine token information and positional information by adding their vectors.
+# Token embedding tells the model WHAT the character is.
+# Positional embedding tells the model WHERE the character is.
+# Together, they give the model both character identity and position information.
+# Broadcasting automatically applies the same positional vectors to every batch.
+# Shape: [2, 3, 4] + [3, 4] -> [2, 3, 4]
+combined_embeddings = token_embeddings + pos_embeddings
+
+
+# Print the original token embeddings.
+print("Token Embeddings:")
+print(token_embeddings)
+
+
+# Print the positional embeddings.
+print("Positional Embeddings:")
+print(pos_embeddings)
+
+
+# Print the final embeddings containing both token and position information.
+print("Combined Embeddings:")
+print(combined_embeddings)
+
+
+# Print the final tensor shape.
+print("Combined Shape:", combined_embeddings.shape)
+
+# - Token Embedding: What is the token?
+#- Positional Embedding: Where is the token?
+#- Combined Embedding: What is the token + Where does it appear?
