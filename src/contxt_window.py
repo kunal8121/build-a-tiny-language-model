@@ -127,35 +127,68 @@ print("New embedding weights:")
 print(embedding.weight)
 
 
-#train model
 
+# Train the model for 501 iterations (steps 0 to 500)
 for step in range(501):
 
+    # Clear gradients from the previous iteration.
+    # PyTorch accumulates gradients by default, so we must reset them
+    # before calculating gradients for the current iteration.
     optimizer.zero_grad()
 
+    # Convert input token IDs into their corresponding embedding vectors.
+    # Shape: [Batch, Sequence Length] -> [Batch, Sequence Length, Embedding Dimension]
     embeddings = embedding(X)
 
+    # Pass each token's embedding through the Linear layer.
+    # This produces raw scores (logits) for every character in the vocabulary.
+    # Shape: [Batch, Sequence Length, Embedding Dimension]
+    #      -> [Batch, Sequence Length, Vocabulary Size]
     logits = linear(embeddings)
 
-    loss = loss_fn(logits.transpose(1,2), Y)
+    # Calculate prediction error using CrossEntropyLoss.
+    # transpose(1, 2) swaps Sequence Length and Vocabulary dimensions
+    # because CrossEntropyLoss expects logits in [Batch, Vocabulary, Sequence Length] format.
+    # Y contains the correct next-token IDs for every input position.
+    loss = loss_fn(logits.transpose(1, 2), Y)
 
+    # Backpropagation:
+    # Calculate gradients of the loss with respect to all trainable parameters.
+    # These gradients tell us how each weight should change to reduce the loss.
     loss.backward()
 
+    # Update embedding and Linear layer weights using the calculated gradients.
+    # The optimizer uses these gradients and its learning-rate strategy to improve the model.
     optimizer.step()
 
+    # Print the loss after every 50 training steps to monitor learning progress.
     if step % 50 == 0:
         print("Step:", step, "Loss:", loss.item())
 
 
 
+
 # Check Model Prediction
 
+# Disable gradient calculation during inference.
+# This saves memory and avoids unnecessary gradient computations.
 with torch.no_grad():
 
+    # Convert input token IDs into their corresponding embedding vectors.
+    # Shape: [Batch, Sequence Length] -> [Batch, Sequence Length, Embedding Dimension]
     embeddings = embedding(X)
 
+    # Pass embedding vectors through the Linear layer.
+    # This generates vocabulary scores (logits) for every position.
+    # Shape: [Batch, Sequence Length, Embedding Dimension]
+    #      -> [Batch, Sequence Length, Vocabulary Size]
     logits = linear(embeddings)
 
+    # Select the index of the highest-scoring character from the vocabulary.
+    # dim=-1 means we select the highest score along the last dimension (vocabulary).
+    # Output contains predicted token IDs, not probabilities.
+    # Shape: [Batch, Sequence Length, Vocabulary Size]
+    #      -> [Batch, Sequence Length]
     predictions = torch.argmax(logits, dim=-1)
 
 print("Actual targets:")
