@@ -110,3 +110,56 @@ print(embedding.weight.grad)
 
 print("Linear Gradient:")
 print(linear.weight.grad)
+
+
+
+# Save old weights
+old_weight = embedding.weight.clone()
+
+# Update weights
+optimizer.step()
+
+# Compare
+print("Old embedding weights:")
+print(old_weight)
+
+print("New embedding weights:")
+print(embedding.weight)
+
+
+#train model
+
+for step in range(501):
+
+    optimizer.zero_grad()
+
+    embeddings = embedding(X)
+
+    logits = linear(embeddings)
+
+    loss = loss_fn(logits.transpose(1,2), Y)
+
+    loss.backward()
+
+    optimizer.step()
+
+    if step % 50 == 0:
+        print("Step:", step, "Loss:", loss.item())
+
+
+
+# Check Model Prediction
+
+with torch.no_grad():
+
+    embeddings = embedding(X)
+
+    logits = linear(embeddings)
+
+    predictions = torch.argmax(logits, dim=-1)
+
+print("Actual targets:")
+print(Y)
+
+print("Predictions:")
+print(predictions)
