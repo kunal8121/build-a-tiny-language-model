@@ -305,3 +305,27 @@ print("Combined Shape:", combined_embeddings.shape)
 # - Token Embedding: What is the token?
 #- Positional Embedding: Where is the token?
 #- Combined Embedding: What is the token + Where does it appear?
+
+
+
+
+#How char representation changes when vectors are combined
+
+# Compare the combined representation of 'l' in the first sequence "hel".
+# X[0, 2] represents 'l' at position 2 in the first sequence.
+print("Combined embedding of l in 'hel':")
+print(combined_embeddings[0, 2])
+
+
+# Compare the combined representation of 'l' in the second sequence "ell".
+# X[1, 1] represents 'l' at position 1 in the second sequence.
+print("Combined embedding of l in 'ell':")
+print(combined_embeddings[1, 1])
+
+
+# Check whether both combined representations are identical.
+# They should be different because the two characters have different positions.
+print(
+    "Are combined embeddings identical?",
+    torch.equal(combined_embeddings[0, 2], combined_embeddings[1, 1])
+)
