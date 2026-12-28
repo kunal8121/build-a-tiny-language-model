@@ -329,3 +329,186 @@ print(
     "Are combined embeddings identical?",
     torch.equal(combined_embeddings[0, 2], combined_embeddings[1, 1])
 )
+
+
+
+#Learning Query , Key , Value
+
+# Create a Linear layer that transforms each token representation into a Query vector.
+# Query represents what information a token is looking for.
+# Input dimension = 4, Output dimension = 4.
+query_layer = nn.Linear(embedding_dim, embedding_dim, bias=False)
+
+# Create a Linear layer that transforms each token representation into a Key vector.
+# Key represents what information a token makes available for matching with Queries.
+key_layer = nn.Linear(embedding_dim, embedding_dim, bias=False)
+
+# Create a Linear layer that transforms each token representation into a Value vector.
+# Value contains the actual information that can be passed to other tokens.
+value_layer = nn.Linear(embedding_dim, embedding_dim, bias=False)
+
+
+# Transform combined token and positional embeddings into Query vectors.
+# Shape: [Batch, Sequence Length, Embedding Dimension] -> [2, 3, 4]
+queries = query_layer(combined_embeddings)
+
+# Transform combined embeddings into Key vectors.
+# Every token gets its own Key representation.
+# Shape: [2, 3, 4] -> [2, 3, 4]
+keys = key_layer(combined_embeddings)
+
+# Transform combined embeddings into Value vectors.
+# Every token gets its own Value representation.
+# Shape: [2, 3, 4] -> [2, 3, 4]
+values = value_layer(combined_embeddings)
+
+
+# Print Query vectors generated for every token.
+print("Queries:")
+print(queries)
+
+# Print Key vectors generated for every token.
+print("Keys:")
+print(keys)
+
+# Print Value vectors generated for every token.
+print("Values:")
+print(values)
+
+
+# Print the shapes to verify that all three transformations preserve our dimensions.
+print("Queries Shape:", queries.shape)
+print("Keys Shape:", keys.shape)
+print("Values Shape:", values.shape)
+
+
+
+
+
+#calculate attention scores
+
+# Transpose the last two dimensions of the Keys tensor.
+# Original Keys shape: [Batch, Sequence Length, Embedding Dimension]
+# [2, 3, 4] -> [2, 4, 3]
+# We transpose because matrix multiplication needs the Key dimension
+# in the correct position for calculating Query-Key dot products.
+keys_transposed = keys.transpose(-2, -1)
+
+
+# Multiply every Query vector with every Key vector in the same sequence.
+# This calculates a dot product between each Query and all Keys.
+# Shape: [2, 3, 4] @ [2, 4, 3] -> [2, 3, 3]
+attention_scores = queries @ keys_transposed
+
+
+# Print the raw attention scores for both sequences.
+print("Attention Scores:")
+print(attention_scores)
+
+
+# Print the shape of the attention score tensor.
+print("Attention Scores Shape:", attention_scores.shape)
+
+
+
+
+#. Next step: Scaling attention scores
+
+# Get the dimension of each Key vector.
+# Our Key vectors contain 4 numbers.
+head_size = keys.shape[-1]
+
+# Scale attention scores by dividing them by sqrt(head_size).
+# This prevents dot product scores from becoming excessively large.
+scaled_attention_scores = attention_scores / (head_size ** 0.5)
+
+# Print the scaled scores.
+print("Scaled Attention Scores:")
+print(scaled_attention_scores)
+
+
+# Convert scaled scores into probabilities.
+# Softmax runs across the last dimension (all Key positions).
+attention_weights = torch.softmax(scaled_attention_scores, dim=-1)
+
+# Print the attention probabilities.
+print("Attention Weights:")
+print(attention_weights)
+
+# Add the probabilities of all Keys for each Query.
+# Every row should sum to approximately 1.
+print("Sum of Attention Weights:")
+print(attention_weights.sum(dim=-1))
+
+
+
+
+# Convert scaled scores into probabilities.
+# Softmax runs across the last dimension (all Key positions).
+attention_weights = torch.softmax(scaled_attention_scores, dim=-1)
+
+# Print the attention probabilities.
+print("Attention Weights:")
+print(attention_weights)
+
+# Add the probabilities of all Keys for each Query.
+# Every row should sum to approximately 1.
+print("Sum of Attention Weights:")
+print(attention_weights.sum(dim=-1))
+
+
+
+# Multiply attention weights with Value vectors.
+# Attention weights decide how much information to take from each Value.
+# Shape: [2, 3, 3] @ [2, 3, 4] -> [2, 3, 4]
+attention_output = attention_weights @ values
+
+# Print the contextual representations created by attention.
+print("Attention Output:")
+print(attention_output)
+
+# Print the shape of the final output.
+print("Attention Output Shape:", attention_output.shape)
+
+
+
+#Casual Masking - tries to mask the info for future tokens
+#Basically - For the A B C D , A should have only A's info, B should have A, B's info and so on
+
+# Create a lower triangular causal mask.
+# 1 means the position is allowed; 0 means it is a future position.
+causal_mask = torch.tril(torch.ones(block_size, block_size))
+
+# Replace scores at future positions with negative infinity.
+# causal_mask == 0 identifies the positions that must be blocked.
+masked_attention_scores = scaled_attention_scores.masked_fill(
+    causal_mask == 0,
+    float('-inf')
+)
+
+# Print attention scores after applying the causal mask.
+print("Masked Attention Scores:")
+print(masked_attention_scores)
+
+# Apply softmax after masking.
+# Future positions containing -inf will receive exactly zero probability.
+attention_weights = torch.softmax(masked_attention_scores, dim=-1)
+
+# Print the final causal attention weights.
+print("Causal Attention Weights:")
+print(attention_weights)
+
+
+#Recalculate Attention Weights
+
+# Combine Value vectors using causal attention weights.
+# Each token can now collect information only from itself and previous tokens.
+# Shape: [2, 3, 3] @ [2, 3, 4] -> [2, 3, 4]
+causal_attention_output = attention_weights @ values
+
+# Print the final causal attention output.
+print("Causal Attention Output:")
+print(causal_attention_output)
+
+# Print the output shape.
+print("Causal Attention Output Shape:", causal_attention_output.shape)
